@@ -1,0 +1,72 @@
+# Python bytecode and local environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+virtualenv/
+.conda/
+__pypackages__/
+
+# Tests, coverage and tooling
+.pytest_cache/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.cover
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+*.whl
+
+# Temporary files and logs
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+*.log
+*.log.*
+
+# Local editor settings and operating system metadata
+.idea/
+.vscode/
+.vs/
+*.code-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local environment and secret files
+.env
+.env.*
+.envrc
+secrets/
+.secrets/
+secrets.*
+credentials.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local data and generated reports
+/data/*
+!/data/sample_records.csv
+/output/*
+!/output/.gitkeep

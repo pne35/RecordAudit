@@ -1,0 +1,10 @@
+{
+  "required_fields": [
+    "record_id", "property_id", "property_address", "certificate_type",
+    "certificate_reference", "issue_date", "expiry_date", "review_status"
+  ],
+  "accepted_certificate_types": ["GAS_SAFETY", "EICR", "EPC", "FIRE_RISK_ASSESSMENT", "OTHER"],
+  "accepted_review_statuses": ["PENDING", "REVIEWED", "ACTION_REQUIRED"],
+  "expiry_warning_days": 30,
+  "certificate_warning_days": {}
+}
