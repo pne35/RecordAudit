@@ -11,10 +11,10 @@ REFERENCE_DATE = date(2026, 12, 2)
 FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d")
 
 
-def generate_sample(path: Path):
+def generate_sample(path: Path, property_count: int = 25):
     rng = random.Random(20261202)
     rows = []
-    for number in range(1, 101):
+    for number in range(1, property_count * 4 + 1):
         property_number = (number - 1) // 4 + 1
         issue = REFERENCE_DATE - timedelta(days=rng.randint(60, 300))
         expiry = REFERENCE_DATE + timedelta(days=rng.randint(31, 365))

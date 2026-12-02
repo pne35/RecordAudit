@@ -21,13 +21,22 @@ def parse_as_of(value):
     raise argparse.ArgumentTypeError("use a valid date in YYYY-MM-DD format")
 
 
+def unique_config_keys(pairs):
+    config = {}
+    for key, value in pairs:
+        if key in config:
+            raise ValueError(f"Duplicate configuration key: {key!r}")
+        config[key] = value
+    return config
+
+
 def load_config(path):
     with path.open(encoding="utf-8-sig") as stream:
-        config = json.load(stream)
+        config = json.load(stream, object_pairs_hook=unique_config_keys)
     required = {"required_fields", "accepted_certificate_types", "accepted_review_statuses",
                 "expiry_warning_days"}
     if not isinstance(config, dict) or not required <= config.keys() or (
-        config.keys() - required - {"certificate_warning_days"}
+        config.keys() - required - {"certificate_warning_days", "column_aliases"}
     ):
         raise ValueError("Config has missing or unknown settings")
     for setting, values in (

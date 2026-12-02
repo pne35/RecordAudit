@@ -25,6 +25,50 @@ CERTIFICATE_ALIASES = {
 }
 
 
+def resolve_headers(header, required, aliases):
+    """Map canonical fields to column indices, rejecting ambiguous inputs."""
+    columns = {}
+    for index, label in enumerate(header):
+        key = label.strip().casefold()
+        if not key:
+            raise ValueError("CSV contains an empty header name")
+        if key in columns:
+            first = header[columns[key]]
+            raise ValueError(f"CSV contains duplicate headers {first!r} and {label!r}; rename one")
+        columns[key] = index
+
+    if not isinstance(aliases, dict):
+        raise ValueError("column_aliases must map canonical column names to lists of aliases")
+    owners = dict.fromkeys(FIELDS)
+    for field, labels in aliases.items():
+        if field not in FIELDS or not isinstance(labels, list):
+            raise ValueError(f"column_aliases entry {field!r} must name a canonical field and a list")
+        for label in labels:
+            if not isinstance(label, str) or not label.strip():
+                raise ValueError(f"column_aliases for {field!r} must contain nonempty strings")
+            key = label.strip().casefold()
+            if key in owners:
+                other = owners[key] or key
+                raise ValueError(f"Conflicting column alias {label!r} for {field!r}; already reserved for {other!r}")
+            owners[key] = field
+
+    indices = {field: columns[field] for field in FIELDS if field in columns}
+    for field in FIELDS:
+        if field in indices:
+            continue
+        matches = [columns[label.strip().casefold()] for label in aliases.get(field, [])
+                   if label.strip().casefold() in columns]
+        if len(matches) > 1:
+            labels = ", ".join(repr(header[index]) for index in sorted(matches))
+            raise ValueError(f"Ambiguous headers for {field!r}: {labels}; keep one or use {field!r}")
+        if matches:
+            indices[field] = matches[0]
+    missing = [field for field in required if field not in indices]
+    if missing:
+        raise ValueError("Missing required headers: " + ", ".join(missing))
+    return indices
+
+
 def normalise_date(value: str) -> str:
     """Return an ISO calendar date or raise ValueError."""
     for pattern, order in DATE_FORMATS:

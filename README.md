@@ -28,6 +28,12 @@ python -m unittest discover -s tests -v
 
 The generator replaces the bundled sample with 100 synthetic certificate rows and two blank rows. The CLI requires `--input`. It defaults to `output` under the working directory and loads `config.json` beside `main.py` unless you supply `--config`. Exit code 0 means reports were written, including runs with findings. Fatal errors return a nonzero code.
 
+## One-command demo
+
+Run `python demo.py` from the project root. It generates a fixed-seed synthetic portfolio with 100 properties and 400 records, audits it as of 2 December 2026, and prints the exact absolute path to `output/audit_report.html`. Open that file in a browser to view or print it offline. The demo does not launch a browser.
+
+Each run keeps its dataset and reports in a new `recordaudit-demo-*` folder under the system temporary directory, separate from the project's existing inputs and outputs. Demo folders persist for inspection. You can remove a demo folder once you no longer need it.
+
 ## Input schema
 
 Use UTF-8 CSV with an optional BOM. The property schema replaces the earlier employee schema. All eight headers and their values are required. Headers can appear in any order, and additional named columns are ignored.
@@ -48,6 +54,25 @@ Use UTF-8 CSV with an optional BOM. The property schema replaces the earlier emp
 - **Dates** accept `YYYY-MM-DD`, `DD/MM/YYYY`, `DD-MM-YYYY` and `YYYY/MM/DD`. UK day-first parsing makes `03/04/2026` 3 April. Dates are exported in ISO format.
 - **Configuration** lists the fixed required fields, categories and statuses. Set `expiry_warning_days` to a non-negative integer, with 30 in the bundled config. Optional `certificate_warning_days` overrides the threshold for canonical categories, for example `{"EPC": 45}`. Other categories use the default.
 
+### Header mapping
+
+To adapt a CSV export, copy `config.json` to a local configuration file and replace its `column_aliases` object. For example, this JSON shows the top-level mapping to add to that copy while retaining the other settings.
+
+```json
+{
+  "column_aliases": {
+    "property_id": ["Property Ref", "Unit Reference"],
+    "property_address": ["Tenancy Property Address"],
+    "certificate_reference": ["Gas Safety Certificate Number", "EICR Reference", "EPC Report Reference Number"],
+    "expiry_date": ["Gas Safety Expiry Date", "EICR Due Date", "EPC Expiry Date"]
+  }
+}
+```
+
+Pass the copy with `--config path/to/local-config.json`. The bundled config also supports aliases for record IDs, document categories, issue dates and review statuses. Matching trims surrounding whitespace and ignores case. Canonical headers take precedence when both a canonical header and one or more aliases are present. If no canonical header is present, supply exactly one matching alias. Duplicate normalised headers and aliases assigned to multiple fields or reserved as canonical headers cause a fatal error. Omitting the mapping or setting it to `{}` requires canonical headers.
+
+Each row still represents one certificate. A wide export with separate Gas Safety, EICR and EPC columns needs to be reshaped to one certificate per row before import. Aliases do not infer categories or supply missing fields.
+
 ## Validation rules
 
 - Surrounding whitespace is trimmed, repeated address whitespace is collapsed, and identifiers and references preserve their case and leading zeros. Empty required fields, impossible or unsupported dates, future issue dates, and expiry before issue are errors. Rows of the wrong width are errors, and blank rows are counted separately.
@@ -63,7 +88,20 @@ Use UTF-8 CSV with an optional BOM. The property schema replaces the earlier emp
 | `output/exceptions.csv` | One finding per row, with its source line, severity, code, original value and suggested action. Each finding starts at `PENDING`, independently of the input status. |
 | `output/summary.txt` | Distinct identifiable properties, retained and excluded records, source rows requiring review, and counts by exception code, severity and certificate type. A source row may have several findings. |
 
-The three generated reports are ignored by Git and can be reproduced locally. Investigate findings against the source CSV and original documents before deciding on corrections or renewals.
+The four generated reports are ignored by Git and can be reproduced locally. Investigate findings against the source CSV and original documents before deciding on corrections or renewals.
+
+The fourth report, `output/audit_report.html`, is a standalone executive dashboard. Open it directly in a browser. It uses inline CSS and needs no internet connection, external assets or JavaScript. To minimise disclosure, its table includes record and property IDs, severity, exception and suggested action. Addresses, certificate references and original field values stay in the CSV reports.
+
+| KPI | Meaning |
+| --- | --- |
+| Total Records | Nonblank input records, including malformed rows. |
+| Retained | Records with no errors, including warning-only records. |
+| Excluded | Records with one or more errors. |
+| Flagged for Review | Distinct source rows with at least one finding. |
+| Expired | Records flagged as expired on the audit date, including excluded records. |
+| Expiring Soon | Records in the applicable warning window, including excluded records. |
+
+Flagged and expiry counts can overlap with retained or excluded records. The exception table shows one row per finding, ordered by source line, severity, exception code and field.
 
 ## Architecture
 
@@ -72,6 +110,7 @@ RecordAudit/
 ├── main.py
 ├── config.json
 ├── generate_sample.py
+├── demo.py
 ├── README.md
 ├── .gitignore
 ├── src/
@@ -81,22 +120,23 @@ RecordAudit/
 │   └── reporting.py
 ├── tests/
 │   ├── __init__.py
-│   └── test_pipeline.py
+│   ├── test_pipeline.py
+│   └── test_executive.py
 ├── data/sample_records.csv
 └── output/.gitkeep
 ```
 
-`main.py` handles the CLI and configuration. `generate_sample.py` builds the repeatable synthetic fixture. `normalise.py` defines the schema and cleans fields. `validate.py` reads CSV rows, applies checks and collects findings. `reporting.py` writes the CSV reports and summary.
+`main.py` handles the CLI and configuration. `generate_sample.py` builds repeatable synthetic data. `demo.py` runs the isolated portfolio demonstration. `normalise.py` defines the schema and cleans fields. `validate.py` reads CSV rows, applies checks and collects findings. `reporting.py` writes the CSVs, text summary and HTML dashboard.
 
 CSV input → normalisation → validation → reporting → human review.
 
 ## Determinism and data integrity
 
-The same input filename and bytes, configuration and explicit reference date produce byte-identical reports. The summary includes the input filename. Reports keep stable source and finding order. Omitting `--as-of` uses the local date, so results can change between days. Auditing preserves the source file, leaves missing values unresolved and makes no external requests. CSV reports prefix potentially formula-like text with an apostrophe.
+The same input filename and bytes, configuration and explicit reference date produce byte-identical reports. The summary includes the input filename. Reports keep stable source-based ordering. Repeated demos use different temporary folders and produce the same report bytes. Omitting `--as-of` uses the local date, so results can change between days. Auditing preserves the source file, leaves missing values unresolved and makes no external requests. CSV reports prefix potentially formula-like text with an apostrophe.
 
 ## Testing
 
-Run `python -m unittest discover -s tests -v`. The 30 tests cover normalisation, CSV structure, expiry boundaries, duplicate detection, exception reporting, CLI success and failure, deterministic output and source-file integrity.
+Run `python -m unittest discover -s tests -v`. The 38 tests cover normalisation, header aliases, CSV structure, expiry boundaries, duplicates, CSV and HTML reporting, CLI behaviour, demo isolation, deterministic output and source-file integrity.
 
 ## Known limitations
 

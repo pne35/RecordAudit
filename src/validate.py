@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from .normalise import DATE_FIELDS, FIELDS, normalise_record
+from .normalise import DATE_FIELDS, FIELDS, normalise_record, resolve_headers
 
 EXCEPTION_DETAILS = {
     "MISSING_FIELD": ("Required value is missing.", "Check the source document and confirm the missing value."),
@@ -119,15 +119,8 @@ def audit_csv(path: Path, as_of: date, config: dict) -> Audit:
     with path.open(encoding="utf-8-sig", newline="") as source:
         reader = csv.reader(source, strict=True)
         try:
-            header = [field.strip() for field in next(reader, [])]
-            missing = [field for field in config["required_fields"] if field not in header]
-            if missing:
-                raise ValueError("Missing required headers: " + ", ".join(missing))
-            if "" in header:
-                raise ValueError("CSV contains an empty header name")
-            if len(header) != len(set(header)):
-                raise ValueError("CSV contains duplicate headers")
-            indices = {field: header.index(field) for field in FIELDS}
+            header = next(reader, [])
+            indices = resolve_headers(header, config["required_fields"], config.get("column_aliases", {}))
             while True:
                 row = reader.line_num + 1
                 values = next(reader, None)

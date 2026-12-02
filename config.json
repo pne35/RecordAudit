@@ -6,5 +6,15 @@
   "accepted_certificate_types": ["GAS_SAFETY", "EICR", "EPC", "FIRE_RISK_ASSESSMENT", "OTHER"],
   "accepted_review_statuses": ["PENDING", "REVIEWED", "ACTION_REQUIRED"],
   "expiry_warning_days": 30,
-  "certificate_warning_days": {}
+  "certificate_warning_days": {},
+  "column_aliases": {
+    "record_id": ["Record ID", "Compliance Record ID"],
+    "property_id": ["Property ID", "Property Ref", "Property Reference", "Unit Reference"],
+    "property_address": ["Property Address", "Letting Address", "Tenancy Property Address"],
+    "certificate_type": ["Certificate Type", "Compliance Type", "Document Type"],
+    "certificate_reference": ["Certificate Reference", "Certificate Number", "Gas Safety Certificate Number", "EICR Reference", "EPC Report Reference Number"],
+    "issue_date": ["Issue Date", "Certificate Issue Date", "Gas Safety Check Date", "EICR Inspection Date", "EPC Issue Date"],
+    "expiry_date": ["Expiry Date", "Renewal Due Date", "Gas Safety Expiry Date", "EICR Due Date", "EPC Expiry Date"],
+    "review_status": ["Review Status", "Review Outcome", "Audit Review Status"]
+  }
 }
